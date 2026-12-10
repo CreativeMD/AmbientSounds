@@ -29,7 +29,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
 import team.creative.ambientsounds.AmbientSounds;
@@ -285,7 +284,7 @@ public class AmbientSound extends AmbientCondition {
                 currentPropertries = selection.getProperties();
                 last.subSelection = null;
                 
-                aimedPitch = Mth.clamp(currentPropertries.getPitch(env), 0.5F, 2.0F);
+                aimedPitch = Math.clamp(currentPropertries.getPitch(env), 0.5F, 2.0F);
             } else {
                 aimedVolume = AmbientVolume.SILENT;
                 cachedAimedConditionVolume = cachedAimedOutputVolume = 0;
@@ -456,18 +455,18 @@ public class AmbientSound extends AmbientCondition {
         }
         
         @Override
-        public @Nullable WeighedSoundEvents getOrResolve(SoundManager soundManager) {
-            if (this.identifier.equals(SoundManager.INTENTIONALLY_EMPTY_SOUND_LOCATION)) {
-                this.sound = SoundManager.INTENTIONALLY_EMPTY_SOUND;
-                return SoundManager.INTENTIONALLY_EMPTY_SOUND_EVENT;
-            }
-            this.soundEvent = soundManager.getSoundEvent(this.identifier);
+        public boolean resolveAndSelectSound(SoundManager soundManager) {
+            WeighedSoundEvents soundEvent = soundManager.getSoundEvent(this.identifier);
             if (soundEvent == null)
-                this.sound = SoundManager.EMPTY_SOUND;
-            else
-                this.sound = soundEvent.getSound(rand);
+                return false;
             
-            return soundEvent;
+            Sound sound = soundEvent.getSound(rand);
+            if (sound == null)
+                return false;
+            
+            this.soundEvent = soundEvent;
+            this.sound = sound;
+            return true;
         }
         
         @Override

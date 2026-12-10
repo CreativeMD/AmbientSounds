@@ -5,7 +5,6 @@ import java.util.List;
 
 import com.google.gson.annotations.SerializedName;
 
-import net.minecraft.util.Mth;
 import team.creative.ambientsounds.engine.AmbientEngine;
 import team.creative.ambientsounds.engine.AmbientEngineLoadException;
 import team.creative.ambientsounds.entity.AmbientEntityCondition;
@@ -89,9 +88,9 @@ public class AmbientCondition extends AmbientSoundProperties {
     public void init(AmbientEngine engine) throws AmbientEngineLoadException {
         super.init(engine);
         
-        volume = Mth.clamp(volume, 0, 1);
-        nightVolume = Mth.clamp(nightVolume, 0, 1);
-        dayVolume = Mth.clamp(dayVolume, 0, 1);
+        volume = Math.clamp(volume, 0, 1);
+        nightVolume = Math.clamp(nightVolume, 0, 1);
+        dayVolume = Math.clamp(dayVolume, 0, 1);
         
         if (variants != null)
             for (int i = 0; i < variants.length; i++)
@@ -383,9 +382,9 @@ public class AmbientCondition extends AmbientSoundProperties {
             
             double volume = 1;
             if (min != null)
-                volume = Mth.clamp(Math.abs(value - min) / fade, 0, 1);
+                volume = Math.clamp(Math.abs(value - min) / fade, 0, 1);
             if (max != null)
-                volume = Math.min(volume, Mth.clamp(Math.abs(value - max) / fade, 0, 1));
+                volume = Math.min(volume, Math.clamp(Math.abs(value - max) / fade, 0, 1));
             return volume;
         }
         
