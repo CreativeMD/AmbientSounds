@@ -65,7 +65,7 @@ public class TerrainEnvironment {
     public int maxHeight;
     
     public AirPocket airPocket = new AirPocket();
-    public AirPocketScanner scanner;
+    public volatile boolean reload;
     
     public TerrainEnvironment() {
         this.averageHeight = 60;
@@ -113,11 +113,13 @@ public class TerrainEnvironment {
     }
     
     public void analyzeAirPocket(AmbientEngine engine, Player player, Level level) {
-        if (scanner == null)
-            scanner = new AirPocketScanner(engine, level, BlockPos.containing(player.getEyePosition(CreativeCoreClient.getFrameTime())), x -> {
-                airPocket = x;
-                scanner = null;
-            });
+        reload = false;
+        AirPocketScanner.enqueue(engine, level, BlockPos.containing(player.getEyePosition(CreativeCoreClient.getFrameTime())), x -> {
+            synchronized (TerrainEnvironment.this) {
+                if (!reload)
+                    airPocket = x;
+            }
+        });
     }
     
     public void collectDetails(DebugTextRenderer text) {
