@@ -5,8 +5,14 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map.Entry;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.BlockPos.MutableBlockPos;
 import net.minecraft.core.Direction;
@@ -23,13 +29,23 @@ import team.creative.ambientsounds.engine.AmbientEngine;
 import team.creative.creativecore.common.util.type.map.HashMapDouble;
 import team.creative.creativecore.common.util.type.set.QuadBitSet;
 
-public class AirPocketScanner extends Thread {
+public class AirPocketScanner implements Runnable {
+    
+    private static final ExecutorService WORKER = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(1), r -> {
+        Thread t = new Thread(r, "AmbientSounds-AirPocketScanner");
+        t.setDaemon(true);
+        return t;
+    }, new ThreadPoolExecutor.DiscardOldestPolicy());
+    
+    public static void enqueue(AmbientEngine engine, Level level, BlockPos origin, Consumer<AirPocket> consumer) {
+        WORKER.execute(new AirPocketScanner(engine, level, origin, consumer));
+    }
     
     public final AmbientEngine engine;
     public final Level level;
     public final BlockPos origin;
     
-    private List<HashMap<BlockPosInspection, BlockPosInspection>> toScan = new ArrayList<>();
+    private List<Long2ObjectMap<BlockPosInspection>> toScan = new ArrayList<>();
     private final HashMapDouble<BlockState> foundCount = new HashMapDouble<>();
     private QuadBitSet sky = new QuadBitSet();
     private QuadBitSet skyTested = new QuadBitSet();
@@ -52,47 +68,44 @@ public class AirPocketScanner extends Thread {
         this.engine = engine;
         this.level = level;
         this.consumer = consumer;
-        start();
     }
     
     @Override
     public void run() {
-        HashMap<BlockPosInspection, BlockPosInspection> first = new HashMap<>();
-        BlockPosInspection ins = new BlockPosInspection(origin);
-        first.put(ins, ins);
-        this.toScan.add(first);
-        int steps = 0;
-        while (currentDistance < toScan.size()) {
-            for (BlockPosInspection pos : toScan.get(currentDistance).keySet()) {
-                scan(level, currentDistance, pos);
-                steps++;
-                if (steps > AmbientSounds.CONFIG.scanStepAmount) {
-                    steps = 0;
-                    try {
-                        sleep(1);
-                    } catch (InterruptedException e) {}
+        try {
+            Long2ObjectMap<BlockPosInspection> first = new Long2ObjectOpenHashMap<>();
+            BlockPosInspection ins = new BlockPosInspection(origin);
+            first.put(ins.asLong(), ins);
+            this.toScan.add(first);
+            int steps = 0;
+            while (currentDistance < toScan.size()) {
+                for (BlockPosInspection pos : toScan.get(currentDistance).values()) {
+                    scan(level, currentDistance, pos);
+                    steps++;
+                    if (steps > AmbientSounds.CONFIG.scanStepAmount)
+                        steps = 0;
                 }
+                currentDistance++;
             }
-            currentDistance++;
-        }
-        
-        HashMap<String, BlockDistribution> distribution = new HashMap<>();
-        for (Entry<String, AmbientBlockGroup> entry : engine.blockGroups.entrySet()) {
-            BlockDistribution dist = new BlockDistribution();
-            for (Entry<BlockState, Double> state : foundCount.entrySet())
-                if (entry.getValue().is(state.getKey()))
-                    dist.add(state.getValue());
-            dist.calculatePercentage(distributionCounter);
-            distribution.put(entry.getKey(), dist);
-        }
-        
-        consumer.accept(
-            new AirPocket(engine, distribution, lightValueCounter / (double) faceCounter, blockLightValueCounter / (double) faceCounter, skyLightValueCounter / (double) faceCounter, air / (double) engine.maxAirPocketCount, skyCounter));
+            
+            HashMap<String, BlockDistribution> distribution = new HashMap<>();
+            for (Entry<String, AmbientBlockGroup> entry : engine.blockGroups.entrySet()) {
+                BlockDistribution dist = new BlockDistribution();
+                for (Entry<BlockState, Double> state : foundCount.entrySet())
+                    if (entry.getValue().is(state.getKey()))
+                        dist.add(state.getValue());
+                dist.calculatePercentage(distributionCounter);
+                distribution.put(entry.getKey(), dist);
+            }
+            
+            consumer.accept(
+                new AirPocket(engine, distribution, lightValueCounter / (double) faceCounter, blockLightValueCounter / (double) faceCounter, skyLightValueCounter / (double) faceCounter, air / (double) engine.maxAirPocketCount, skyCounter));
+        } catch (Exception e) {}
     }
     
-    protected HashMap<BlockPosInspection, BlockPosInspection> getOrCreate(int distance) {
+    protected Long2ObjectMap<BlockPosInspection> getOrCreate(int distance) {
         if (distance >= toScan.size()) {
-            HashMap<BlockPosInspection, BlockPosInspection> set = new HashMap<>();
+            Long2ObjectMap<BlockPosInspection> set = new Long2ObjectOpenHashMap<>();
             toScan.add(set);
             return set;
         }
@@ -110,6 +123,9 @@ public class AirPocketScanner extends Thread {
     }
     
     protected void scan(Level level, int distance, BlockPosInspection pos) {
+        if (!level.isLoaded(pos))
+            return;
+        
         BlockState state = level.getBlockState(pos);
         
         if (!skyTested.get(pos.getX(), pos.getZ()) && pos.isUp()) {
@@ -143,14 +159,14 @@ public class AirPocketScanner extends Thread {
                         continue;
                 } else if (pos.get(axis) - 1 >= origin.get(axis))
                     continue;
-                HashMap<BlockPosInspection, BlockPosInspection> map = getOrCreate(distance);
+                Long2ObjectMap<BlockPosInspection> map = getOrCreate(distance);
                 BlockPos newPos = pos.relative(direction);
-                BlockPosInspection ins = map.get(newPos);
+                BlockPosInspection ins = map.get(newPos.asLong());
                 if (ins != null)
                     ins.add(direction.getOpposite());
                 else {
                     ins = new BlockPosInspection(newPos, direction.getOpposite());
-                    map.put(ins, ins);
+                    map.put(ins.asLong(), ins);
                 }
                 totalSize++;
             }
