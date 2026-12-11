@@ -13,6 +13,7 @@ import team.creative.ambientsounds.condition.AmbientTime;
 import team.creative.ambientsounds.condition.AmbientVolume;
 import team.creative.ambientsounds.dimension.AmbientDimension;
 import team.creative.ambientsounds.engine.AmbientEngine;
+import team.creative.ambientsounds.environment.pocket.AirPocket;
 import team.creative.ambientsounds.mod.SereneSeasonsCompat;
 import team.creative.creativecore.client.render.text.DebugTextRenderer;
 
@@ -142,7 +143,10 @@ public class AmbientEnvironment {
     }
     
     public void reload() {
-        terrain.scanner = null;
+        synchronized (terrain) {
+            terrain.reload = true;
+            terrain.airPocket = new AirPocket();
+        }
     }
     
 }
