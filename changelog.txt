@@ -1,3 +1,7 @@
+6.3.12
+Made airpocketscanner not create a new thread, but use an executor
+Fixed airpocketscanner running into rare crashes
+
 6.3.11
 Added better differentiation between grass and grass blocks to support custom biomes with different ground materials
 Fixed not playing crickets near rivers
