@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import team.creative.ambientsounds.AmbientSounds;
+import team.creative.ambientsounds.engine.AmbientEngine;
 import team.creative.ambientsounds.engine.AmbientEngineLoadException;
 import team.creative.creativecore.common.util.type.list.TupleList;
 
@@ -43,10 +44,12 @@ public abstract class AmbientBlock {
     private static AmbientBlock parseFirst(String data) {
         if (data.startsWith("#"))
             return new AmbientBlockTag(TagKey.create(Registries.BLOCK, ResourceLocation.parse(data.substring(1))));
+        if (data.startsWith("&"))
+            return new AmbientBlockOtherGroup(data.substring(1));
         return new AmbientBlockBlock(ResourceLocation.parse(data));
     }
     
-    public abstract boolean is(BlockState state);
+    public abstract boolean is(AmbientEngine engine, BlockState state);
     
     public static class AmbientBlockTag extends AmbientBlock {
         
@@ -57,7 +60,7 @@ public abstract class AmbientBlock {
         }
         
         @Override
-        public boolean is(BlockState state) {
+        public boolean is(AmbientEngine engine, BlockState state) {
             return state.is(tag);
         }
         
@@ -72,7 +75,7 @@ public abstract class AmbientBlock {
         }
         
         @Override
-        public boolean is(BlockState state) {
+        public boolean is(AmbientEngine engine, BlockState state) {
             return state.getBlockHolder().is(block);
         }
         
@@ -89,8 +92,8 @@ public abstract class AmbientBlock {
         }
         
         @Override
-        public boolean is(BlockState state) {
-            if (!block.is(state))
+        public boolean is(AmbientEngine engine, BlockState state) {
+            if (!block.is(engine, state))
                 return false;
             
             for (int i = 0; i < properties.size(); i++) {
@@ -104,6 +107,24 @@ public abstract class AmbientBlock {
             }
             
             return true;
+        }
+        
+    }
+    
+    public static class AmbientBlockOtherGroup extends AmbientBlock {
+        
+        public final String name;
+        
+        public AmbientBlockOtherGroup(String name) {
+            this.name = name;
+        }
+        
+        @Override
+        public boolean is(AmbientEngine engine, BlockState state) {
+            var group = engine.blockGroups.get(name);
+            if (group != null)
+                return group.is(engine, state);
+            return false;
         }
         
     }
