@@ -83,6 +83,15 @@ public class AmbientTickHandler {
         holder.registerField("fade-pitch", ReflectionHelper.findField(AmbientEngine.class, "fadePitch"), engine);
         holder.registerField("silent-dimensions", ReflectionHelper.findField(AmbientEngine.class, "silentDimensions"), engine);
         
+        var variables = holder.registerFolder("variables");
+        for (int i = 0; i < engine.variables.length; i++) {
+            var variable = engine.variables[i];
+            if (variable.isEmpty())
+                AmbientSounds.LOGGER.warn("Variable {} could not be attached to {}", variable.name, variable.path);
+            else
+                variables.registerField(variable.name, variable, variable.getDefault(), ConfigSynchronization.UNIVERSAL, false);
+        }
+        
         CreativeCore.CONFIG_HANDLER.load(Minecraft.getInstance().level != null ? Minecraft.getInstance().level.registryAccess() : null, AmbientSounds.MODID, Side.CLIENT);
     }
     
