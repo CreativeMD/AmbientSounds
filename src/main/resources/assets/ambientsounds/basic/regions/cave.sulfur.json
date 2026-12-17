@@ -1,0 +1,24 @@
+{
+    "name": "cave.sulfur",
+    "regions": [
+        "cave"
+    ],
+    "biome-type": "underground",
+    "min-height-relative": {
+        "max": -2,
+        "fade": 2
+    },
+    "features": [
+        "sulfur"
+    ],
+    "sounds": [
+        {
+            "name": "cave-sulfur",
+            "category": "cave",
+            "files": [
+                "ambientsounds:cave.cave-sulfur"
+            ],
+            "volume": 0.5
+        }
+    ]
+}

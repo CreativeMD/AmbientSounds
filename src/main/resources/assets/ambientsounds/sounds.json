@@ -744,6 +744,15 @@
         ],
         "category": "ambient"
     },
+    "cave.cave-sulfur": {
+        "sounds": [
+            {
+                "name": "ambientsounds:cave/cave-sulfur",
+                "stream": true
+            }
+        ],
+        "category": "ambient"
+    },
     "water.beach": {
         "sounds": [
             {
