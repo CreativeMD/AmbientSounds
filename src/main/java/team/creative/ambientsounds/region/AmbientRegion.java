@@ -15,11 +15,12 @@ import team.creative.ambientsounds.dimension.AmbientDimension;
 import team.creative.ambientsounds.engine.AmbientEngine;
 import team.creative.ambientsounds.engine.AmbientEngineLoadException;
 import team.creative.ambientsounds.engine.AmbientStackType;
+import team.creative.ambientsounds.engine.Stackable;
 import team.creative.ambientsounds.environment.AmbientEnvironment;
 import team.creative.ambientsounds.sound.AmbientSound;
 import team.creative.creativecore.common.config.api.CreativeConfig;
 
-public class AmbientRegion extends AmbientCondition {
+public class AmbientRegion extends AmbientCondition implements Stackable {
     
     public String name;
     public AmbientStackType stack = AmbientStackType.overwrite;
@@ -138,4 +139,8 @@ public class AmbientRegion extends AmbientCondition {
         return name + ", playing: " + playing.size();
     }
     
+    @Override
+    public AmbientStackType stack() {
+        return stack;
+    }
 }

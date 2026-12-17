@@ -17,11 +17,12 @@ import team.creative.ambientsounds.condition.AmbientVolume;
 import team.creative.ambientsounds.engine.AmbientEngine;
 import team.creative.ambientsounds.engine.AmbientEngineLoadException;
 import team.creative.ambientsounds.engine.AmbientStackType;
+import team.creative.ambientsounds.engine.Stackable;
 import team.creative.ambientsounds.environment.AmbientEnvironment;
 import team.creative.ambientsounds.region.AmbientRegion;
 import team.creative.creativecore.common.config.api.CreativeConfig;
 
-public class AmbientDimension {
+public class AmbientDimension implements Stackable {
     
     @CreativeConfig.DecimalRange(min = 0, max = 1)
     public transient double volumeSetting = 1;
@@ -150,4 +151,8 @@ public class AmbientDimension {
         return name;
     }
     
+    @Override
+    public AmbientStackType stack() {
+        return stack;
+    }
 }
