@@ -54,5 +54,11 @@
     ],
     "fade-volume": "0.005",
     "fade-pitch": "0.005",
-    "default-biome-type": "surface"
+    "default-biome-type": "surface",
+    "variables": [
+        {
+            "name": "minimum-level-height",
+            "path": "regions/underworld.json:absolute-height.max"
+        }
+    ]
 }

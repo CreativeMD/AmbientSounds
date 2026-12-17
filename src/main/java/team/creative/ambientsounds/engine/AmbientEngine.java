@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.function.Consumer;
-import java.util.function.Function;
 
 import org.apache.commons.io.IOUtils;
 
@@ -43,6 +42,7 @@ import team.creative.ambientsounds.sound.AmbientSound;
 import team.creative.ambientsounds.sound.AmbientSoundCategory;
 import team.creative.ambientsounds.sound.AmbientSoundCollection;
 import team.creative.ambientsounds.sound.AmbientSoundEngine;
+import team.creative.ambientsounds.variable.AmbientVariable;
 import team.creative.creativecore.client.render.text.DebugTextRenderer;
 
 public class AmbientEngine {
@@ -76,8 +76,10 @@ public class AmbientEngine {
             if (!engine.name.equals(name))
                 throw new Exception("Invalid engine name");
             
-            engine.dimensions = loadMultiple(manager, ResourceLocation.tryBuild(AmbientSounds.MODID, name + "/" + DIMENSIONS_LOCATION), AmbientDimension.class, x -> x.stack, (
-                    dimension, dimensionName, json) -> {
+            engine.initVariables();
+            
+            engine.dimensions = engine.loadMultiple(manager, ResourceLocation.tryBuild(AmbientSounds.MODID, name + "/" + DIMENSIONS_LOCATION), AmbientDimension.class, (dimension,
+                    dimensionName, json) -> {
                 dimension.name = dimensionName;
                 dimension.load(engine, GSON, manager, json);
                 
@@ -91,7 +93,7 @@ public class AmbientEngine {
                 }
             });
             
-            engine.generalRegions = loadMultiple(manager, ResourceLocation.tryBuild(AmbientSounds.MODID, name + "/" + REGIONS_LOCATION), AmbientRegion.class, x -> x.stack, (region,
+            engine.generalRegions = engine.loadMultiple(manager, ResourceLocation.tryBuild(AmbientSounds.MODID, name + "/" + REGIONS_LOCATION), AmbientRegion.class, (region,
                     regionName, json) -> {
                 region.name = regionName;
                 region.load(engine, GSON, manager);
@@ -120,13 +122,13 @@ public class AmbientEngine {
                 engine.blockGroups.put(blockGroupName, group);
             }
             
-            engine.soundCollections = loadMultiple(manager, ResourceLocation.tryBuild(AmbientSounds.MODID, name + "/" + SOUNDCOLLECTIONS_LOCATION), AmbientSoundCollection.class,
-                x -> x.stack, (soundGroup, soundGroupName, json) -> {});
+            engine.soundCollections = engine.loadMultiple(manager, ResourceLocation.tryBuild(AmbientSounds.MODID, name + "/" + SOUNDCOLLECTIONS_LOCATION),
+                AmbientSoundCollection.class, (soundGroup, soundGroupName, json) -> {});
             
-            engine.soundCategories = loadMultiple(manager, ResourceLocation.tryBuild(AmbientSounds.MODID, name + "/" + SOUNDCATEGORIES_LOCATION), AmbientSoundCategory.class,
-                x -> x.stack, (soundCategory, soundCategoryName, json) -> soundCategory.name = soundCategoryName);
+            engine.soundCategories = engine.loadMultiple(manager, ResourceLocation.tryBuild(AmbientSounds.MODID, name + "/" + SOUNDCATEGORIES_LOCATION), AmbientSoundCategory.class,
+                (soundCategory, soundCategoryName, json) -> soundCategory.name = soundCategoryName);
             
-            engine.features = loadMultiple(manager, ResourceLocation.tryBuild(AmbientSounds.MODID, name + "/" + FEATURES_LOCATION), AmbientFeature.class, x -> x.stack, (feature,
+            engine.features = engine.loadMultiple(manager, ResourceLocation.tryBuild(AmbientSounds.MODID, name + "/" + FEATURES_LOCATION), AmbientFeature.class, (feature,
                     featureName, json) -> feature.name = featureName);
             
             engine.silentDim = new AmbientDimension();
@@ -146,53 +148,6 @@ public class AmbientEngine {
         } finally {
             engineInput.close();
         }
-    }
-    
-    public static <T> void applyStackType(T base, T newBase, AmbientStackType stack) {
-        for (Field field : base.getClass().getFields()) {
-            if (Modifier.isTransient(field.getModifiers()) || Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers()))
-                continue;
-            
-            try {
-                stack.apply(base, field, newBase);
-            } catch (IllegalArgumentException | IllegalAccessException e) {}
-        }
-    }
-    
-    public static <T> LinkedHashMap<String, T> loadMultiple(ResourceManager manager, ResourceLocation path, Class<T> clazz, Function<T, AmbientStackType> type,
-            AmbientLoader<T> setNameAndInit) throws IOException {
-        LinkedHashMap<String, T> map = new LinkedHashMap<>();
-        int substring = path.getPath().length() + 1;
-        Map<ResourceLocation, List<Resource>> files = manager.listResourceStacks(path.getPath(), x -> x.getNamespace().equals(path.getNamespace()));
-        for (Entry<ResourceLocation, List<Resource>> file : files.entrySet()) {
-            T base = null;
-            String name = file.getKey().getPath().substring(substring).replace(".json", "");
-            for (Resource resource : file.getValue()) {
-                InputStream input = resource.open();
-                try {
-                    try {
-                        JsonElement json = JsonParser.parseString(IOUtils.toString(input, Charsets.UTF_8));
-                        T newBase = GSON.fromJson(json, clazz);
-                        if (base == null)
-                            base = newBase;
-                        else {
-                            AmbientStackType stack = type.apply(newBase);
-                            if (stack == AmbientStackType.overwrite)
-                                base = newBase;
-                            else
-                                applyStackType(base, newBase, stack);
-                        }
-                        setNameAndInit.setNameAndLoad(base, name, json);
-                        map.put(name, base);
-                    } catch (AmbientEngineLoadException | JsonSyntaxException e) {
-                        AmbientSounds.LOGGER.error("Failed to load " + clazz.getSimpleName() + " in " + file.getKey().toString() + " " + resource.sourcePackId(), e);
-                    }
-                } finally {
-                    input.close();
-                }
-            }
-        }
-        return map;
     }
     
     public static synchronized AmbientEngine loadAmbientEngine(AmbientSoundEngine soundEngine) {
@@ -311,6 +266,68 @@ public class AmbientEngine {
     
     @SerializedName("fade-pitch")
     public Double fadePitch = 0.005D;
+    
+    public AmbientVariable[] variables;
+    
+    public void initVariables() {
+        if (variables != null)
+            for (int i = 0; i < variables.length; i++)
+                variables[i].init();
+    }
+    
+    public <T> void applyStackType(T base, T newBase, AmbientStackType stack) {
+        for (Field field : base.getClass().getFields()) {
+            if (Modifier.isTransient(field.getModifiers()) || Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers()))
+                continue;
+            
+            try {
+                stack.apply(base, field, newBase);
+            } catch (IllegalArgumentException | IllegalAccessException e) {}
+        }
+    }
+    
+    public <T extends Stackable> LinkedHashMap<String, T> loadMultiple(ResourceManager manager, ResourceLocation path, Class<T> clazz,
+            AmbientLoader<T> setNameAndInit) throws IOException {
+        LinkedHashMap<String, T> map = new LinkedHashMap<>();
+        int substring = path.getPath().length() + 1;
+        int varSubstring = name.length() + 1;
+        Map<ResourceLocation, List<Resource>> files = manager.listResourceStacks(path.getPath(), x -> x.getNamespace().equals(path.getNamespace()));
+        for (Entry<ResourceLocation, List<Resource>> file : files.entrySet()) {
+            T base = null;
+            String name = file.getKey().getPath().substring(substring).replace(".json", "");
+            for (Resource resource : file.getValue()) {
+                InputStream input = resource.open();
+                try {
+                    try {
+                        JsonElement json = JsonParser.parseString(IOUtils.toString(input, Charsets.UTF_8));
+                        
+                        T newBase = GSON.fromJson(json, clazz);
+                        if (base == null)
+                            base = newBase;
+                        else {
+                            AmbientStackType stack = newBase.stack();
+                            if (stack == AmbientStackType.overwrite)
+                                base = newBase;
+                            else
+                                applyStackType(base, newBase, stack);
+                        }
+                        setNameAndInit.setNameAndLoad(base, name, json);
+                        
+                        //Register variables fields
+                        for (int i = 0; i < variables.length; i++)
+                            variables[i].collect(file.getKey().getPath().substring(varSubstring), base);
+                        
+                        map.put(name, base);
+                    } catch (AmbientEngineLoadException | JsonSyntaxException e) {
+                        AmbientSounds.LOGGER.error("Failed to load " + clazz.getSimpleName() + " in " + file.getKey().toString() + " " + resource.sourcePackId(), e);
+                    }
+                } finally {
+                    input.close();
+                }
+            }
+        }
+        return map;
+    }
     
     protected boolean checkRegion(AmbientDimension dimension, int i, AmbientRegion region) {
         if (region.name == null || region.name.isEmpty()) {

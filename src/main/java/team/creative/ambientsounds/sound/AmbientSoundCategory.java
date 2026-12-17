@@ -9,11 +9,12 @@ import team.creative.ambientsounds.condition.AmbientSelection;
 import team.creative.ambientsounds.engine.AmbientEngine;
 import team.creative.ambientsounds.engine.AmbientEngineLoadException;
 import team.creative.ambientsounds.engine.AmbientStackType;
+import team.creative.ambientsounds.engine.Stackable;
 import team.creative.ambientsounds.environment.AmbientEnvironment;
 import team.creative.creativecore.client.render.text.DebugTextRenderer;
 import team.creative.creativecore.common.config.api.CreativeConfig;
 
-public class AmbientSoundCategory extends AmbientCondition {
+public class AmbientSoundCategory extends AmbientCondition implements Stackable {
     
     public String parent;
     public AmbientStackType stack = AmbientStackType.overwrite;
@@ -69,6 +70,11 @@ public class AmbientSoundCategory extends AmbientCondition {
         text.detail(name, selection.volume());
         for (AmbientSoundCategory child : children)
             child.collectDetails(text);
+    }
+    
+    @Override
+    public AmbientStackType stack() {
+        return stack;
     }
     
 }
