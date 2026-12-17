@@ -92,7 +92,7 @@ public class AirPocketScanner implements Runnable {
             for (Entry<String, AmbientBlockGroup> entry : engine.blockGroups.entrySet()) {
                 BlockDistribution dist = new BlockDistribution();
                 for (Entry<BlockState, Double> state : foundCount.entrySet())
-                    if (entry.getValue().is(state.getKey()))
+                    if (entry.getValue().is(engine, state.getKey()))
                         dist.add(state.getValue());
                 dist.calculatePercentage(distributionCounter);
                 distribution.put(entry.getKey(), dist);
@@ -119,7 +119,7 @@ public class AirPocketScanner implements Runnable {
     }
     
     protected boolean hearThrough(LevelReader level, BlockState state, BlockPos pos) {
-        return state.isAir() || !(state.isCollisionShapeFullBlock(level, pos) || engine.considerSolid.is(state));
+        return state.isAir() || !(state.isCollisionShapeFullBlock(level, pos) || engine.considerSolid.is(engine, state));
     }
     
     protected void scan(Level level, int distance, BlockPosInspection pos) {
