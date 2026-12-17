@@ -1,5 +1,6 @@
 [
     "#minecraft:base_stone_overworld",
+    "&sulfur",
     "regions_unexplored:ash_vent",
     "regions_unexplored:volcanic_ash",
     "regions_unexplored:raw_redstone_block",
