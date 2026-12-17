@@ -1,7 +1,7 @@
 {
     "schemaVersion": 1,
     "id": "ambientsounds",
-    "version": "6.3.12",
+    "version": "6.4.0",
     "name": "AmbientSounds",
     "description": "Expands minecraft's ambient sounds.",
     "authors": [
@@ -28,6 +28,6 @@
         "fabricloader": ">=0.20.1",
         "fabric-api": "*",
         "minecraft": ">=26.4",
-        "creativecore": ">=2.14.14"
+        "creativecore": ">=2.14.27"
     }
 }
