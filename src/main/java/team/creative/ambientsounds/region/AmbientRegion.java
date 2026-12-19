@@ -81,12 +81,12 @@ public class AmbientRegion extends AmbientCondition implements Stackable {
         return selection;
     }
     
-    public boolean fastTick(AmbientEnvironment env) {
+    public boolean fastTick(AmbientEnvironment env, AmbientEngine engine) {
         if (!playing.isEmpty()) {
             for (Iterator<AmbientSound> iterator = playing.iterator(); iterator.hasNext();) {
                 AmbientSound sound = iterator.next();
-                if (!sound.fastTick(env)) {
-                    sound.deactivate();
+                if (!sound.fastTick(env, engine)) {
+                    sound.deactivate(engine);
                     iterator.remove();
                 }
             }
@@ -95,7 +95,7 @@ public class AmbientRegion extends AmbientCondition implements Stackable {
         return !playing.isEmpty();
     }
     
-    public boolean tick(AmbientEnvironment env) {
+    public boolean tick(AmbientEnvironment env, AmbientEngine engine) {
         
         if (loadedSounds == null)
             return false;
@@ -108,7 +108,7 @@ public class AmbientRegion extends AmbientCondition implements Stackable {
                     playing.add(sound);
                 }
             } else if (sound.isActive()) {
-                sound.deactivate();
+                sound.deactivate(engine);
                 playing.remove(sound);
             }
         }
@@ -124,12 +124,12 @@ public class AmbientRegion extends AmbientCondition implements Stackable {
         active = true;
     }
     
-    public void deactivate() {
+    public void deactivate(AmbientEngine engine) {
         active = false;
         
         if (!playing.isEmpty()) {
             for (AmbientSound sound : playing)
-                sound.deactivate();
+                sound.deactivate(engine);
             playing.clear();
         }
     }

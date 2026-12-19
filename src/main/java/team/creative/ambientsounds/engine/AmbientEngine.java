@@ -78,18 +78,18 @@ public class AmbientEngine {
             
             engine.initVariables();
             
-            engine.dimensions = engine.loadMultiple(manager, ResourceLocation.tryBuild(AmbientSounds.MODID, name + "/" + DIMENSIONS_LOCATION), AmbientDimension.class,
-                (dimension, dimensionName, json) -> {
-                    dimension.name = dimensionName;
-                    dimension.load(engine, GSON, manager, json);
-                });
+            engine.dimensions = engine.loadMultiple(manager, ResourceLocation
+                    .tryBuild(AmbientSounds.MODID, name + "/" + DIMENSIONS_LOCATION), AmbientDimension.class, (dimension, dimensionName, json) -> {
+                        dimension.name = dimensionName;
+                        dimension.load(engine, GSON, manager, json);
+                    });
             
-            engine.generalRegions = engine.loadMultiple(manager, ResourceLocation.tryBuild(AmbientSounds.MODID, name + "/" + REGIONS_LOCATION), AmbientRegion.class,
-                (region, regionName, json) -> {
-                    region.name = regionName;
-                    region.load(engine, GSON, manager);
-                    engine.addRegion(region);
-                });
+            engine.generalRegions = engine
+                    .loadMultiple(manager, ResourceLocation.tryBuild(AmbientSounds.MODID, name + "/" + REGIONS_LOCATION), AmbientRegion.class, (region, regionName, json) -> {
+                        region.name = regionName;
+                        region.load(engine, GSON, manager);
+                        engine.addRegion(region);
+                    });
             
             engine.blockGroups = new LinkedHashMap<>();
             String blockGroupPath = name + "/" + BLOCKGROUPS_LOCATION;
@@ -113,14 +113,14 @@ public class AmbientEngine {
                 engine.blockGroups.put(blockGroupName, group);
             }
             
-            engine.soundCollections = engine.loadMultiple(manager, ResourceLocation.tryBuild(AmbientSounds.MODID, name + "/" + SOUNDCOLLECTIONS_LOCATION),
-                AmbientSoundCollection.class, (soundGroup, soundGroupName, json) -> {});
+            engine.soundCollections = engine.loadMultiple(manager, ResourceLocation
+                    .tryBuild(AmbientSounds.MODID, name + "/" + SOUNDCOLLECTIONS_LOCATION), AmbientSoundCollection.class, (soundGroup, soundGroupName, json) -> {});
             
-            engine.soundCategories = engine.loadMultiple(manager, ResourceLocation.tryBuild(AmbientSounds.MODID, name + "/" + SOUNDCATEGORIES_LOCATION), AmbientSoundCategory.class,
-                (soundCategory, soundCategoryName, json) -> soundCategory.name = soundCategoryName);
+            engine.soundCategories = engine.loadMultiple(manager, ResourceLocation
+                    .tryBuild(AmbientSounds.MODID, name + "/" + SOUNDCATEGORIES_LOCATION), AmbientSoundCategory.class, (soundCategory, soundCategoryName, json) -> soundCategory.name = soundCategoryName);
             
-            engine.features = engine.loadMultiple(manager, ResourceLocation.tryBuild(AmbientSounds.MODID, name + "/" + FEATURES_LOCATION), AmbientFeature.class,
-                (feature, featureName, json) -> feature.name = featureName);
+            engine.features = engine.loadMultiple(manager, ResourceLocation
+                    .tryBuild(AmbientSounds.MODID, name + "/" + FEATURES_LOCATION), AmbientFeature.class, (feature, featureName, json) -> feature.name = featureName);
             
             engine.silentDim = new AmbientDimension();
             engine.silentDim.name = "silent";
@@ -131,14 +131,12 @@ public class AmbientEngine {
             
             engine.soundEngine = soundEngine;
             
-            AmbientSounds.LOGGER.info(
-                "Loaded AmbientEngine '{}' v{}. {} dimension(s), {} features, {} blockgroups, {} sound collections, {} regions, {} sounds, {} sound categories, {} solids, {} water tags and {} biome types",
-                engine.name, engine.version, engine.dimensions.size(), engine.features.size(), engine.blockGroups.size(), engine.soundCollections.size(), engine.allRegions.size(),
-                engine.allSounds.size(), engine.soundCategories.size(), engine.solids.length, engine.water.length, engine.biomeTypes.length);
+            AmbientSounds.LOGGER
+                    .info("Loaded AmbientEngine '{}' v{}. {} dimension(s), {} features, {} blockgroups, {} sound collections, {} regions, {} sounds, {} sound categories, {} solids, {} water tags and {} biome types", engine.name, engine.version, engine.dimensions
+                            .size(), engine.features.size(), engine.blockGroups.size(), engine.soundCollections.size(), engine.allRegions
+                                    .size(), engine.allSounds.size(), engine.soundCategories.size(), engine.solids.length, engine.water.length, engine.biomeTypes.length);
             return engine;
-        } finally
-        
-        {
+        } finally {
             engineInput.close();
         }
     }
@@ -362,7 +360,7 @@ public class AmbientEngine {
     public void stopEngine() {
         if (!activeRegions.isEmpty()) {
             for (AmbientRegion region : activeRegions)
-                region.deactivate();
+                region.deactivate(this);
             activeRegions.clear();
         }
     }
@@ -467,25 +465,25 @@ public class AmbientEngine {
         
         if (env.dimension.loadedRegions != null)
             for (AmbientRegion region : env.dimension.loadedRegions.values()) {
-                if (region.tick(env)) {
+                if (region.tick(env, this)) {
                     if (!region.isActive()) {
                         region.activate();
                         activeRegions.add(region);
                     }
                 } else if (region.isActive()) {
-                    region.deactivate();
+                    region.deactivate(this);
                     activeRegions.remove(region);
                 }
             }
         
         for (AmbientRegion region : generalRegions.values()) {
-            if (region.tick(env)) {
+            if (region.tick(env, this)) {
                 if (!region.isActive()) {
                     region.activate();
                     activeRegions.add(region);
                 }
             } else if (region.isActive()) {
-                region.deactivate();
+                region.deactivate(this);
                 activeRegions.remove(region);
             }
         }
@@ -501,8 +499,8 @@ public class AmbientEngine {
         if (!activeRegions.isEmpty()) {
             for (Iterator<AmbientRegion> iterator = activeRegions.iterator(); iterator.hasNext();) {
                 AmbientRegion region = iterator.next();
-                if (!region.fastTick(env)) {
-                    region.deactivate();
+                if (!region.fastTick(env, this)) {
+                    region.deactivate(this);
                     iterator.remove();
                 }
             }
@@ -515,7 +513,7 @@ public class AmbientEngine {
         
         for (AmbientRegion region : env.dimension.loadedRegions.values()) {
             if (region.isActive()) {
-                region.deactivate();
+                region.deactivate(this);
                 activeRegions.remove(region);
             }
         }
