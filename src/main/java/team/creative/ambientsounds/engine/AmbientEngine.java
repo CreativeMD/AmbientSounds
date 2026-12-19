@@ -378,7 +378,7 @@ public class AmbientEngine {
     public void stopEngine() {
         if (!activeRegions.isEmpty()) {
             for (AmbientRegion region : activeRegions)
-                region.deactivate();
+                region.deactivate(this);
             activeRegions.clear();
         }
     }
@@ -483,25 +483,25 @@ public class AmbientEngine {
         
         if (env.dimension.loadedRegions != null)
             for (AmbientRegion region : env.dimension.loadedRegions.values()) {
-                if (region.tick(env)) {
+                if (region.tick(env, this)) {
                     if (!region.isActive()) {
                         region.activate();
                         activeRegions.add(region);
                     }
                 } else if (region.isActive()) {
-                    region.deactivate();
+                    region.deactivate(this);
                     activeRegions.remove(region);
                 }
             }
         
         for (AmbientRegion region : generalRegions.values()) {
-            if (region.tick(env)) {
+            if (region.tick(env, this)) {
                 if (!region.isActive()) {
                     region.activate();
                     activeRegions.add(region);
                 }
             } else if (region.isActive()) {
-                region.deactivate();
+                region.deactivate(this);
                 activeRegions.remove(region);
             }
         }
@@ -517,8 +517,8 @@ public class AmbientEngine {
         if (!activeRegions.isEmpty()) {
             for (Iterator<AmbientRegion> iterator = activeRegions.iterator(); iterator.hasNext();) {
                 AmbientRegion region = iterator.next();
-                if (!region.fastTick(env)) {
-                    region.deactivate();
+                if (!region.fastTick(env, this)) {
+                    region.deactivate(this);
                     iterator.remove();
                 }
             }
@@ -531,7 +531,7 @@ public class AmbientEngine {
         
         for (AmbientRegion region : env.dimension.loadedRegions.values()) {
             if (region.isActive()) {
-                region.deactivate();
+                region.deactivate(this);
                 activeRegions.remove(region);
             }
         }
