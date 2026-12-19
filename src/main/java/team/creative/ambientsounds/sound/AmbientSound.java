@@ -103,7 +103,6 @@ public class AmbientSound extends AmbientCondition {
     protected transient int pauseTimer = -1;
     
     protected transient AmbientSoundProperties currentPropertries;
-    protected transient AmbientEngine engine;
     
     protected transient List<AmbientSoundCategory> categories;
     
@@ -113,8 +112,6 @@ public class AmbientSound extends AmbientCondition {
             throw new RuntimeException("Invalid sound " + name + " which does not contain any sound file");
         
         super.init(engine);
-        
-        this.engine = engine;
         
         if (chances == null) {
             chances = new double[files.length];
@@ -157,7 +154,7 @@ public class AmbientSound extends AmbientCondition {
         return index;
     }
     
-    public boolean fastTick(AmbientEnvironment env) {
+    public boolean fastTick(AmbientEnvironment env, AmbientEngine engine) {
         if (currentConditionVolume < cachedAimedConditionVolume)
             currentConditionVolume += Math.min(currentPropertries.getFadeInVolume(engine), cachedAimedConditionVolume - currentConditionVolume);
         else if (currentConditionVolume > cachedAimedConditionVolume)
@@ -195,7 +192,7 @@ public class AmbientSound extends AmbientCondition {
                     if (currentPropertries.pause == null && files.length > 1) { // Continuous transition
                         if (stream1.remaining() <= 0) {
                             transition = 0;
-                            stream2 = playTransition(getRandomFileExcept(stream1.index), env);
+                            stream2 = playTransition(getRandomFileExcept(stream1.index), env, engine);
                             transitionTime = currentPropertries.transition != null ? currentPropertries.transition : 60;
                         }
                     } else {
@@ -238,7 +235,7 @@ public class AmbientSound extends AmbientCondition {
             }
             
             if (pauseTimer <= 0)
-                stream1 = play(getRandomFile(), env);
+                stream1 = play(getRandomFile(), env, engine);
             else
                 pauseTimer--;
         }
@@ -296,7 +293,7 @@ public class AmbientSound extends AmbientCondition {
         return isAudible();
     }
     
-    protected SoundStream play(int index, AmbientEnvironment env) {
+    protected SoundStream play(int index, AmbientEnvironment env, AmbientEngine engine) {
         SoundStream stream = new SoundStream(index);
         stream.pitch = aimedPitch;
         if (currentPropertries.length != null)
@@ -306,7 +303,7 @@ public class AmbientSound extends AmbientCondition {
         return stream;
     }
     
-    protected SoundStream playTransition(int index, AmbientEnvironment env) {
+    protected SoundStream playTransition(int index, AmbientEnvironment env, AmbientEngine engine) {
         SoundStream stream = new SoundStream(index);
         stream.pitch = aimedPitch;
         if (currentPropertries.length != null)
@@ -334,7 +331,7 @@ public class AmbientSound extends AmbientCondition {
         active = true;
     }
     
-    public void deactivate() {
+    public void deactivate(AmbientEngine engine) {
         active = false;
         
         if (stream1 != null) {
@@ -438,8 +435,8 @@ public class AmbientSound extends AmbientCondition {
         
         @Override
         public String toString() {
-            return "l:" + location + ",v:" + DebugTextRenderer.DECIMAL_FORMAT.format(volume) + "(" + DebugTextRenderer.DECIMAL_FORMAT.format(
-                conditionVolume()) + "),i:" + index + ",p:" + pitch + ",t:" + ticksPlayed + ",d:" + duration;
+            return "l:" + location + ",v:" + DebugTextRenderer.DECIMAL_FORMAT.format(volume) + "(" + DebugTextRenderer.DECIMAL_FORMAT
+                    .format(conditionVolume()) + "),i:" + index + ",p:" + pitch + ",t:" + ticksPlayed + ",d:" + duration;
         }
         
         @Override
